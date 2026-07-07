@@ -1,0 +1,94 @@
+
+dims:
+  state_dim:         27         # observation dim
+  action_dim:        6          # số khớp
+
+# ─────────────────────────────────────────────────────────────
+# Network architecture
+# ─────────────────────────────────────────────────────────────
+network:
+  hidden_dim:        256        # số neuron mỗi layer ẩn
+  n_hidden_layers:   2          # số layer ẩn (actor & critic)
+  activation:        "relu"     # relu | tanh | elu
+
+  # Actor
+  log_std_min:      -20
+  log_std_max:       2
+
+# ─────────────────────────────────────────────────────────────
+# Learning rates
+# ─────────────────────────────────────────────────────────────
+learning_rate:
+  actor_lr:          3.0e-4
+  critic_lr:         3.0e-4
+  alpha_lr:          3.0e-4
+
+# ─────────────────────────────────────────────────────────────
+# SAC hyperparameters
+# ─────────────────────────────────────────────────────────────
+sac:
+  gamma:             0.95       # discount factor
+  tau:               0.01      # soft update coefficient (Polyak)
+  batch_size:        256        # số transition mỗi update
+  updates_per_step:  1          # số lần update mỗi env step
+
+  # Entropy temperature
+  init_alpha:        0.2        # giá trị alpha ban đầu
+  auto_entropy_tuning: true     # tự điều chỉnh alpha
+  target_entropy:    null       # null → tự tính = -action_dim = -6
+
+  # Gradient clipping
+  grad_clip_norm:    1.0        # max norm gradient
+
+# ─────────────────────────────────────────────────────────────
+# Replay Buffer
+# ─────────────────────────────────────────────────────────────
+buffer:
+  capacity:          1_000_000  # số transition tối đa
+  warmup_steps:      10_000     # bước random action trước khi train
+  normalize_reward:  false      # chuẩn hóa reward
+
+# ─────────────────────────────────────────────────────────────
+# Training loop
+# ─────────────────────────────────────────────────────────────
+training:
+  max_episodes:      5_000      # số episode tối đa
+  max_steps:         2_000_000  # số env step tối đa (dừng sớm nếu đạt)
+  eval_interval:     50         # đánh giá mỗi N episodes
+  eval_episodes:     10         # số episode evaluate mỗi lần
+  save_interval:     100        # lưu checkpoint mỗi N episodes
+  log_interval:      10         # log metrics mỗi N episodes
+  seed:              42
+
+# ─────────────────────────────────────────────────────────────
+# Checkpoint & Logging
+# ─────────────────────────────────────────────────────────────
+checkpoint:
+  save_dir:          "checkpoints"
+  load_path:         null       # null = train từ đầu
+                                # "checkpoints/sac_ep100.pt" = resume
+
+logging:
+  use_tensorboard:   true
+  log_dir:           "runs"
+  use_wandb:         false
+  wandb_project:     "table-tennis-robot"
+  wandb_entity:      null
+
+# ─────────────────────────────────────────────────────────────
+# Device
+# ─────────────────────────────────────────────────────────────
+device:              "auto"     # "auto" | "cpu" | "cuda"
+
+
+training:
+  total_timesteps: 2000000
+  warmup_steps: 1000
+  batch_size: 512
+  updates_per_step: 2
+  eval_freq: 10000
+  eval_episodes: 10
+  curriculum_steps: 200000
+  alpha_start: 0.7
+  alpha_mid: 0.2
+  alpha_end: 0.0

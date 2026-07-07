@@ -1,0 +1,124 @@
+# configs/env_config.yaml
+# ============================================================
+# Cấu hình môi trường PyBullet Table Tennis
+# Tất cả giá trị có thể override khi khởi tạo TableTennisEnv
+# ============================================================
+
+# ── Simulation ───────────────────────────────────────────────
+simulation:
+  timestep: 0.004167        # s  = 1/240  (PyBullet default)
+  control_hz: 60.0          # Hz policy step (1 action / 60 Hz)
+  gravity: -9.81            # m/s²
+  render_mode: null         # null | "human" | "rgb_array"
+
+# ── Robot ────────────────────────────────────────────────────
+robot:
+  urdf_path: "assets/robot.urdf"
+  base_position: [-0.6, 0.0, 0.0]
+  base_orientation: [0.0, 0.0, 0.0, 1.0]   # quaternion xyzw
+  home_pose: [0.0, -0.5, 0.8, 0.0, 0.5, 0.0]   # rad, 6 joints
+
+  # joint limits (rad) — must match URDF
+  joint_pos_limits:
+    - [-3.14159,  3.14159]   # joint_1  base rotation
+    - [-1.91986,  1.91986]   # joint_2  shoulder pitch
+    - [-3.05433,  1.30900]   # joint_3  elbow pitch
+    - [-3.14159,  3.14159]   # joint_4  wrist roll
+    - [-2.18166,  2.09440]   # joint_5  wrist pitch
+    - [-6.28319,  6.28319]   # joint_6  wrist yaw
+
+  joint_vel_limits: [4.36, 4.36, 4.36, 5.58, 5.58, 7.33]   # rad/s
+  joint_effort_limits: [100.0, 100.0, 50.0, 25.0, 25.0, 15.0]  # Nm
+
+  ik:
+    max_iterations: 200
+    tolerance: 0.005         # m
+
+  warmstart_steps: 100       # IK warm-start steps before episode begins
+
+# ── Ball ─────────────────────────────────────────────────────
+ball:
+  mass: 0.0027               # kg  (ITF standard)
+  radius: 0.020              # m   (40 mm diameter)
+  restitution: 0.89
+  lateral_friction: 0.40
+  rolling_friction: 0.001
+  linear_damping: 0.0        # aerodynamics applied manually
+  angular_damping: 0.05
+
+  # aerodynamics
+  air_density: 1.204         # kg/m³  (20 °C)
+  drag_coeff: 0.47           # Cd sphere
+  magnus_coeff: 0.60         # Cl
+
+  # default spin at launch [rad/s]  (topspin)
+  default_spin: [0.0, -50.0, 0.0]
+
+  # launch randomisation range
+  launch:
+    pos_x: [1.5,  2.5]       # m  opponent side
+    pos_y: [-0.30, 0.30]     # m
+    pos_z: [0.90,  1.40]     # m
+    vel_x: [-4.5, -3.0]      # m/s  toward robot
+    vel_y: [-1.0,  1.0]      # m/s
+    vel_z: [-1.5,  0.5]      # m/s
+
+# ── Table ────────────────────────────────────────────────────
+table:
+  length: 2.740              # m  ITTF
+  width:  1.525              # m
+  height: 0.760              # m  top surface above floor
+  thickness: 0.030           # m  slab
+  net_height: 0.1525         # m  above table surface
+  offset_x: 1.37            # m  table centre relative to robot base
+  offset_y: 0.0
+  restitution: 0.85
+  lateral_friction: 0.60
+
+# ── Trajectory (RK4) ─────────────────────────────────────────
+trajectory:
+  dt: 0.001                  # s  integration step
+  t_max: 3.0                 # s  max prediction horizon
+  bounce: true               # simulate one table bounce
+
+# ── Workspace ────────────────────────────────────────────────
+workspace:
+  build_voxel_map: false     # true = slower startup, faster runtime
+  voxel_resolution: 0.04     # m  (only used if build_voxel_map: true)
+  ik_tol: 0.005              # m
+  hit_z_min: 0.78            # m  min hit height (just above table)
+  hit_z_max: 1.50            # m  max hit height
+
+# ── Hit Point Selector ───────────────────────────────────────
+hit_point_selector:
+  time_margin: 0.05          # s  robot must arrive this early
+  min_time_to_hit: 0.10      # s  ignore points ball arrives too soon
+  net_x_avoid_margin: 0.10   # m  avoid hitting near the net
+  scoring:
+    w_time_slack: 1.0
+    w_y_center:   0.8
+    w_height:     0.5
+    w_not_net:    0.6
+    ideal_hit_z:  0.95       # m
+
+# ── Reward ───────────────────────────────────────────────────
+reward:
+  # hit reward
+  hit_success:      5.0      # sparse: ball contacted paddle correctly
+  hit_fail:        -1.0      # sparse: ball passed without hit
+
+  # dense shaping
+  w_tcp_to_ball:    0.5      # reward ∝ 1/(dist_tcp_hit_point + ε)
+  w_timing:         0.3      # reward for arriving at hit point on time
+  w_action_smooth: -0.01     # penalise large/jerky actions ||a||²
+  w_joint_limit:   -0.5      # penalise approaching joint limits
+
+  # ball direction reward (after hit)
+  w_ball_direction: 2.0      # reward if ball goes toward opponent table
+
+  epsilon: 0.05              # m  small constant for distance shaping
+
+# ── Episode ──────────────────────────────────────────────────
+episode:
+  max_steps: 500             # truncation limit
+  hit_radius: 0.12           # m  paddle radius for contact detection
